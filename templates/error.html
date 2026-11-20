@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% set show_sidebar = false %}
+{% block title %}Error {{ code }} | Explainable Car Breakdown Assistant{% endblock %}
+
+{% block public_content %}
+<div class="container py-5 text-center">
+  <div class="card-auto p-5 mx-auto" style="max-width: 540px;">
+    <h1 class="display-4 fw-bold text-info">{{ code }}</h1>
+    <p class="lead text-secondary mb-4">{{ message }}</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Return Home</a>
+  </div>
+</div>
+{% endblock %}

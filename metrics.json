@@ -1,0 +1,95 @@
+{
+  "dataset_note": "Evaluated on a 20% holdout split across 100 synthetic educational datasets (300,000 total entries). Metrics reflect synthetic pattern consistency, not real-world workshop accuracy.",
+  "datasets_count": 100,
+  "total_samples": 300000,
+  "train_samples": 240000,
+  "test_samples": 60000,
+  "selected_model": "Random Forest Classifier",
+  "decision_tree": {
+    "accuracy": 0.8352,
+    "precision": 0.8372,
+    "recall": 0.8352,
+    "f1_score": 0.8353
+  },
+  "random_forest": {
+    "accuracy": 0.8498,
+    "precision": 0.8508,
+    "recall": 0.8498,
+    "f1_score": 0.8498
+  },
+  "classification_report": {
+    "Battery and Electrical System Failure": {
+      "precision": 0.9713237745915305,
+      "recall": 0.971,
+      "f1-score": 0.9711618603100517,
+      "support": 6000.0
+    },
+    "Brake System Problems": {
+      "precision": 0.9086901763224181,
+      "recall": 0.962,
+      "f1-score": 0.9345854922279793,
+      "support": 6000.0
+    },
+    "Cooling System Problems": {
+      "precision": 0.7545499262174127,
+      "recall": 0.767,
+      "f1-score": 0.7607240267790727,
+      "support": 6000.0
+    },
+    "Engine Overheating": {
+      "precision": 0.7740161539783468,
+      "recall": 0.7506666666666667,
+      "f1-score": 0.762162619510957,
+      "support": 6000.0
+    },
+    "Engine Performance Problems": {
+      "precision": 0.8003056546102904,
+      "recall": 0.7855,
+      "f1-score": 0.7928337118344688,
+      "support": 6000.0
+    },
+    "Exhaust System Problems": {
+      "precision": 0.9241285030758715,
+      "recall": 0.9013333333333333,
+      "f1-score": 0.912588592642592,
+      "support": 6000.0
+    },
+    "Fuel System Problems": {
+      "precision": 0.7042360060514372,
+      "recall": 0.7758333333333334,
+      "f1-score": 0.7383029341792229,
+      "support": 6000.0
+    },
+    "Ignition System Problems": {
+      "precision": 0.8131646497983132,
+      "recall": 0.7391666666666666,
+      "f1-score": 0.7744019556486816,
+      "support": 6000.0
+    },
+    "Steering and Suspension Problems": {
+      "precision": 0.9375,
+      "recall": 0.9175,
+      "f1-score": 0.9273921832884097,
+      "support": 6000.0
+    },
+    "Transmission Problems": {
+      "precision": 0.9199009083402147,
+      "recall": 0.9283333333333333,
+      "f1-score": 0.9240978846951472,
+      "support": 6000.0
+    },
+    "accuracy": 0.8498333333333333,
+    "macro avg": {
+      "precision": 0.8507815752985834,
+      "recall": 0.8498333333333333,
+      "f1-score": 0.8498251261116583,
+      "support": 60000.0
+    },
+    "weighted avg": {
+      "precision": 0.8507815752985836,
+      "recall": 0.8498333333333333,
+      "f1-score": 0.8498251261116583,
+      "support": 60000.0
+    }
+  }
+}

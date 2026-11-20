@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}AI Explanation &amp; SHAP | Explainable Car Breakdown Assistant{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-1">Explainable AI (SHAP) &amp; Model Transparency</h2>
+  <p class="text-muted mb-0">Inspect feature-level SHAP attributions, test live "What-If" symptom changes, and review model metrics.</p>
+</div>
+
+{% if diag %}
+<div class="card-auto p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <span class="badge bg-info-subtle text-info mb-1">Selected Diagnosis #{{ diag.id }}</span>
+      <h4 class="fw-bold mb-0">{{ diag.predicted_fault }} ({{ diag.confidence_score }}% confidence)</h4>
+    </div>
+    <a href="{{ url_for('diagnosis_detail', diagnosis_id=diag.id) }}" class="btn btn-sm btn-outline-light">
+      View Full Diagnosis Report
+    </a>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div id="shapExplainChart" style="height: 360px;"></div>
+    </div>
+    <div class="col-lg-6">
+      <h6 class="fw-bold mb-2">Feature Attribution Breakdown</h6>
+      <div class="table-responsive">
+        <table class="table table-dark-auto table-sm align-middle">
+          <thead>
+            <tr class="text-muted small">
+              <th>Feature</th>
+              <th>Input Value</th>
+              <th>SHAP Value</th>
+              <th>Effect</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in diag.shap_data.get('contributions', []) %}
+            <tr>
+              <td class="small fw-semibold">{{ c.feature_label }}</td>
+              <td class="small text-muted">{{ c.value_display }}</td>
+              <td class="small fw-bold {{ 'text-info' if c.shap_value >= 0 else 'text-danger' }}">
+                {{ "%+.4f"|format(c.shap_value) }}
+              </td>
+              <td class="small">
+                {% if c.shap_value >= 0 %}
+                  <span class="badge bg-primary-subtle text-primary">Increases Prob</span>
+                {% else %}
+                  <span class="badge bg-danger-subtle text-danger">Decreases Prob</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card-auto p-4 mb-4 text-center text-muted">
+  <p class="mb-2">Run a diagnosis first to inspect personalized saved SHAP explanations, or use the Live Simulator below.</p>
+  <a href="{{ url_for('symptom_checker') }}" class="btn btn-primary btn-sm">Open Symptom Checker</a>
+</div>
+{% endif %}
+
+<div id="simContainer" class="card-auto p-4 mb-4" data-sim-url="{{ url_for('api_simulate_shap') }}">
+  <h5 class="fw-bold mb-1"><i class="bi bi-sliders text-info me-2"></i>Live "What-If" SHAP Simulator</h5>
+  <p class="text-muted small mb-3">Toggle symptoms below to watch the Random Forest prediction, confidence score, and SHAP values update in real time.</p>
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <div class="row g-2">
+        {% for s in all_symptoms %}
+        <div class="col-6">
+          <div class="form-check form-switch">
+            <input class="form-check-input sim-symptom" type="checkbox" value="{{ s.key }}" id="sim_{{ s.key }}"
+              {% if s.key in ['difficulty_starting', 'battery_warning_light'] %}checked{% endif %}>
+            <label class="form-check-label small" for="sim_{{ s.key }}">{{ s.label }}</label>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="p-3 rounded bg-dark bg-opacity-50 border border-secondary border-opacity-25 mb-2 d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted">Simulated Prediction</div>
+          <div id="simFault" class="fw-bold fs-5 text-info">—</div>
+        </div>
+        <div class="text-end">
+          <span id="simConf" class="badge bg-primary fs-6">—</span>
+          <span id="simSev" class="badge bg-secondary ms-1">—</span>
+        </div>
+      </div>
+      <div id="simShapChart" style="height: 260px;"></div>
+    </div>
+  </div>
+</div>
+
+{% if metrics %}
+<div class="row g-4">
+  <div class="col-12">
+    <div class="card-auto p-4">
+      <h5 class="fw-bold mb-2">Model Evaluation Summary (Synthetic Educational Holdout Set)</h5>
+      <p class="text-muted small mb-3">{{ metrics.dataset_note }}</p>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="p-3 rounded bg-dark bg-opacity-50 border border-secondary border-opacity-25">
+            <h6 class="fw-bold text-info">Random Forest Classifier (Active)</h6>
+            <div class="row text-center mt-2">
+              <div class="col-3"><div class="small text-muted">Accuracy</div><div class="fw-bold">{{ (metrics.random_forest.accuracy * 100)|round(2) }}%</div></div>
+              <div class="col-3"><div class="small text-muted">Precision</div><div class="fw-bold">{{ (metrics.random_forest.precision * 100)|round(2) }}%</div></div>
+              <div class="col-3"><div class="small text-muted">Recall</div><div class="fw-bold">{{ (metrics.random_forest.recall * 100)|round(2) }}%</div></div>
+              <div class="col-3"><div class="small text-muted">F1-Score</div><div class="fw-bold">{{ (metrics.random_forest.f1_score * 100)|round(2) }}%</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded bg-dark bg-opacity-50 border border-secondary border-opacity-25">
+            <h6 class="fw-bold text-secondary">Decision Tree Classifier (Baseline)</h6>
+            <div class="row text-center mt-2">
+              <div class="col-3"><div class="small text-muted">Accuracy</div><div class="fw-bold">{{ (metrics.decision_tree.accuracy * 100)|round(2) }}%</div></div>
+              <div class="col-3"><div class="small text-muted">Precision</div><div class="fw-bold">{{ (metrics.decision_tree.precision * 100)|round(2) }}%</div></div>
+              <div class="col-3"><div class="small text-muted">Recall</div><div class="fw-bold">{{ (metrics.decision_tree.recall * 100)|round(2) }}%</div></div>
+              <div class="col-3"><div class="small text-muted">F1-Score</div><div class="fw-bold">{{ (metrics.decision_tree.f1_score * 100)|round(2) }}%</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-auto p-4 h-100">
+      <h6 class="fw-bold mb-3">Confusion Matrix</h6>
+      <img src="{{ url_for('static', filename='images/confusion_matrix.png') }}" class="img-fluid rounded border border-secondary border-opacity-25" alt="Confusion Matrix">
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-auto p-4 h-100">
+      <h6 class="fw-bold mb-3">Global Feature Importance</h6>
+      <img src="{{ url_for('static', filename='images/feature_importance.png') }}" class="img-fluid rounded border border-secondary border-opacity-25" alt="Feature Importance">
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script id="explainShapData" type="application/json">
+  {% if diag %}{{ diag.shap_data.get('contributions', []) | tojson }}{% else %}[]{% endif %}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const explainEl = document.getElementById('explainShapData');
+  const contrib = explainEl ? JSON.parse(explainEl.textContent) : [];
+  if (contrib.length > 0) {
+    const rev = [...contrib].reverse();
+    Plotly.newPlot('shapExplainChart', [{
+      type: 'bar',
+      orientation: 'h',
+      x: rev.map(c => c.shap_value),
+      y: rev.map(c => c.feature_label),
+      marker: { color: rev.map(c => c.shap_value >= 0 ? '#3b82f6' : '#ef4444') }
+    }], {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: '#cbd5e1', size: 11 },
+      margin: { l: 170, r: 20, t: 10, b: 40 },
+      xaxis: { title: 'SHAP Contribution', gridcolor: 'rgba(148,163,184,0.15)', zerolinecolor: '#94a3b8' },
+      yaxis: { automargin: true }
+    }, { responsive: true, displayModeBar: false });
+  }
+
+  const simContainer = document.getElementById('simContainer');
+  const simUrl = simContainer ? simContainer.dataset.simUrl : '';
+
+  async function runSimulation() {
+    if (!simUrl) return;
+    const checked = [...document.querySelectorAll('.sim-symptom:checked')].map(el => el.value);
+    if (checked.length === 0) return;
+
+    const res = await fetch(simUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ symptoms: checked })
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+
+    document.getElementById('simFault').textContent = data.predicted_fault;
+    document.getElementById('simConf').textContent = `${data.confidence_score}%`;
+    const sevEl = document.getElementById('simSev');
+    sevEl.textContent = data.severity_level;
+    sevEl.className = `badge ms-1 ${data.severity_level === 'High' ? 'bg-danger' : (data.severity_level === 'Moderate' ? 'bg-warning text-dark' : 'bg-success')}`;
+
+    const rev = [...data.contributions].reverse();
+    Plotly.newPlot('simShapChart', [{
+      type: 'bar',
+      orientation: 'h',
+      x: rev.map(c => c.shap_value),
+      y: rev.map(c => c.feature_label),
+      marker: { color: rev.map(c => c.shap_value >= 0 ? '#3b82f6' : '#ef4444') }
+    }], {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: '#cbd5e1', size: 11 },
+      margin: { l: 165, r: 15, t: 5, b: 30 },
+      xaxis: { gridcolor: 'rgba(148,163,184,0.15)', zerolinecolor: '#94a3b8' },
+      yaxis: { automargin: true }
+    }, { responsive: true, displayModeBar: false });
+  }
+
+  document.querySelectorAll('.sim-symptom').forEach(cb => cb.addEventListener('change', runSimulation));
+  runSimulation();
+</script>
+{% endblock %}

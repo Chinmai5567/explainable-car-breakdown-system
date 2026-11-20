@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Diagnosis History | Explainable Car Breakdown Assistant{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Diagnosis History</h2>
+    <p class="text-muted mb-0">Review past AI diagnoses, reported symptoms, SHAP explanations, or delete your records.</p>
+  </div>
+  <a href="{{ url_for('symptom_checker') }}" class="btn btn-primary">New Diagnosis</a>
+</div>
+
+<div class="card-auto p-4">
+  {% if records %}
+  <div class="table-responsive">
+    <table class="table table-dark-auto align-middle mb-0">
+      <thead>
+        <tr class="text-muted small">
+          <th>Date &amp; Vehicle</th>
+          <th>Predicted Fault &amp; Explanation</th>
+          <th>Symptoms</th>
+          <th>Confidence / Severity</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td class="small">
+            <div class="fw-semibold">{{ r.created_at }}</div>
+            <div class="text-muted">
+              {% if r.manufacturer %}{{ r.manufacturing_year }} {{ r.manufacturer }} {{ r.model }}{% else %}Manual entry{% endif %}
+            </div>
+          </td>
+          <td>
+            <div class="fw-bold text-info">{{ r.predicted_fault }}</div>
+            <div class="small text-muted">{{ r.explanation_summary[:130] }}{% if r.explanation_summary|length > 130 %}...{% endif %}</div>
+          </td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              {% for sym in r.symptom_labels %}
+                <span class="badge bg-secondary bg-opacity-50">{{ sym }}</span>
+              {% endfor %}
+            </div>
+          </td>
+          <td>
+            <div class="fw-semibold mb-1">{{ r.confidence_score }}%</div>
+            {% if r.severity_level == 'High' %}
+              <span class="badge bg-danger">High</span>
+            {% elif r.severity_level == 'Moderate' %}
+              <span class="badge bg-warning text-dark">Moderate</span>
+            {% else %}
+              <span class="badge bg-success">Low</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('diagnosis_detail', diagnosis_id=r.id) }}" class="btn btn-sm btn-outline-info">View</a>
+              <form method="POST" action="{{ url_for('delete_diagnosis', diagnosis_id=r.id) }}" onsubmit="return confirm('Delete this diagnosis record?');">
+                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-clock-history fs-1 d-block mb-2"></i>
+      You have no saved diagnosis records yet.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

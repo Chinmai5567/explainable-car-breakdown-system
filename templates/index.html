@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% set show_sidebar = false %}
+{% block title %}Explainable Car Breakdown Assistant | AI Vehicle Diagnostics{% endblock %}
+
+{% block public_content %}
+<section class="hero-gradient py-5 border-bottom border-secondary border-opacity-25">
+  <div class="container py-4">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 mb-3">
+          <i class="bi bi-shield-check me-1"></i> 100% Software-Based Explainable AI (XAI)
+        </span>
+        <h1 class="display-5 fw-bold mb-3">
+          Explainable Car Breakdown Assistant
+        </h1>
+        <p class="lead text-secondary mb-4">
+          An intelligent vehicle fault detection and diagnostic recommendation system powered by
+          <strong>Scikit-learn</strong> and <strong>SHAP</strong>. Enter your vehicle details and symptoms to get
+          transparent, feature-level explanations—not black-box guesses.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          {% if current_user %}
+            <a href="{{ url_for('symptom_checker') }}" class="btn btn-primary btn-lg px-4">
+              <i class="bi bi-clipboard2-pulse me-2"></i>Start Diagnosis
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light btn-lg px-4">
+              Go to Dashboard
+            </a>
+          {% else %}
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg px-4">
+              <i class="bi bi-person-plus me-2"></i>Create Free Account
+            </a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg px-4">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+            </a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card-auto p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="fw-semibold text-info"><i class="bi bi-diagram-3 me-2"></i>Sample SHAP Explanation</span>
+            <span class="badge bg-warning-subtle text-warning">Moderate Severity</span>
+          </div>
+          <h5 class="fw-bold mb-1">Battery and Electrical System Failure</h5>
+          <p class="text-muted small mb-3">Model Confidence: 91.4% (Random Forest)</p>
+          <div class="mb-2 small">
+            <div class="d-flex justify-content-between">
+              <span>Difficulty Starting (Reported)</span><span class="text-success">+0.24 SHAP</span>
+            </div>
+            <div class="progress bg-dark" style="height: 6px;"><div class="progress-bar bg-primary" style="width: 85%;"></div></div>
+          </div>
+          <div class="mb-2 small">
+            <div class="d-flex justify-content-between">
+              <span>Battery Warning Light (Reported)</span><span class="text-success">+0.21 SHAP</span>
+            </div>
+            <div class="progress bg-dark" style="height: 6px;"><div class="progress-bar bg-primary" style="width: 75%;"></div></div>
+          </div>
+          <div class="mb-3 small">
+            <div class="d-flex justify-content-between">
+              <span>Dim Headlights (Reported)</span><span class="text-success">+0.16 SHAP</span>
+            </div>
+            <div class="progress bg-dark" style="height: 6px;"><div class="progress-bar bg-info" style="width: 60%;"></div></div>
+          </div>
+          <div class="text-muted small border-top border-secondary border-opacity-25 pt-2">
+            <i class="bi bi-info-circle me-1"></i>No hardware, OBD-II, or physical sensors required.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="card-auto card-auto-hover p-4 h-100">
+          <div class="stat-icon mb-3"><i class="bi bi-cpu"></i></div>
+          <h5 class="fw-bold">ML Fault Classification</h5>
+          <p class="text-secondary small mb-0">
+            Predicts across 10 automotive fault categories using a trained Random Forest Classifier
+            evaluated against a Decision Tree baseline.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-auto card-auto-hover p-4 h-100">
+          <div class="stat-icon mb-3"><i class="bi bi-bar-chart-steps"></i></div>
+          <h5 class="fw-bold">SHAP Explainable AI</h5>
+          <p class="text-secondary small mb-0">
+            Calculates real TreeExplainer SHAP values for every prediction to show which symptoms
+            increased or decreased fault probability.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-auto card-auto-hover p-4 h-100">
+          <div class="stat-icon mb-3"><i class="bi bi-shield-exclamation"></i></div>
+          <h5 class="fw-bold">Safety-First Guidance</h5>
+          <p class="text-secondary small mb-0">
+            Enforces automatic safety warnings for brake, steering, overheating, and exhaust smoke
+            symptoms alongside structured troubleshooting steps.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

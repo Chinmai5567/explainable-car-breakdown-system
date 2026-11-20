@@ -1,0 +1,38 @@
+{% set zone_map = {
+  "Battery and Electrical System Failure": "battery_electrical",
+  "Engine Overheating": "engine_cooling",
+  "Cooling System Problems": "engine_cooling",
+  "Fuel System Problems": "fuel_system",
+  "Ignition System Problems": "engine_cooling",
+  "Brake System Problems": "brakes",
+  "Transmission Problems": "transmission",
+  "Engine Performance Problems": "engine_cooling",
+  "Exhaust System Problems": "exhaust",
+  "Steering and Suspension Problems": "steering_suspension"
+} %}
+{% set active_zone = zone_map.get(diag.predicted_fault, "engine_cooling") %}
+{% set sev_color = "#ef4444" if diag.severity_level == "High" else ("#f59e0b" if diag.severity_level == "Moderate" else "#10b981") %}
+
+<div class="card-auto p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h5 class="fw-bold mb-0"><i class="bi bi-diagram-2-fill text-info me-2"></i>Affected Vehicle Zone Visualization</h5>
+    <span class="badge bg-dark border border-secondary text-light">
+      Highlighted Zone: {{ active_zone.replace("_", " ").title() }}
+    </span>
+  </div>
+  <svg viewBox="0 0 700 220" class="w-100" style="max-height: 220px; background: #0f172a; border-radius: 0.75rem;">
+    <path d="M90,145 L110,95 L220,65 L450,65 L560,100 L615,120 L620,150 L90,150 Z" fill="#1e293b" stroke="#475569" stroke-width="2.5"/>
+    <circle cx="180" cy="155" r="32" fill="#0b1120" stroke="{{ sev_color if active_zone in ['brakes', 'steering_suspension'] else '#64748b' }}" stroke-width="{{ 5 if active_zone in ['brakes', 'steering_suspension'] else 3 }}"/>
+    <circle cx="525" cy="155" r="32" fill="#0b1120" stroke="{{ sev_color if active_zone == 'brakes' else '#64748b' }}" stroke-width="{{ 5 if active_zone == 'brakes' else 3 }}"/>
+    <rect x="465" y="98" width="95" height="42" rx="8" fill="{{ sev_color if active_zone == 'engine_cooling' else '#334155' }}" fill-opacity="0.8"/>
+    <text x="512" y="123" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">Engine/Cool</text>
+    <rect x="405" y="98" width="52" height="36" rx="6" fill="{{ sev_color if active_zone == 'battery_electrical' else '#334155' }}" fill-opacity="0.8"/>
+    <text x="431" y="120" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="bold">Battery</text>
+    <rect x="305" y="112" width="90" height="30" rx="6" fill="{{ sev_color if active_zone == 'transmission' else '#334155' }}" fill-opacity="0.8"/>
+    <text x="350" y="131" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="bold">Trans</text>
+    <rect x="195" y="108" width="85" height="32" rx="6" fill="{{ sev_color if active_zone == 'fuel_system' else '#334155' }}" fill-opacity="0.8"/>
+    <text x="237" y="128" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="bold">Fuel</text>
+    <rect x="100" y="132" width="70" height="14" rx="4" fill="{{ sev_color if active_zone == 'exhaust' else '#334155' }}" fill-opacity="0.85"/>
+    <text x="135" y="126" text-anchor="middle" fill="#cbd5e1" font-size="10">Exhaust</text>
+  </svg>
+</div>

@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}Diagnosis Results | Explainable Car Breakdown Assistant{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">AI Diagnostic Report #{{ diag.id }}</h2>
+    <p class="text-muted mb-0">
+      {% if diag.manufacturer %}{{ diag.manufacturing_year }} {{ diag.manufacturer }} {{ diag.model }} ({{ diag.fuel_type }}, {{ "{:,}".format(diag.mileage) }} km) &middot; {% endif %}
+      Recorded {{ diag.created_at }}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('explanation_page', diagnosis_id=diag.id) }}" class="btn btn-outline-info">
+      <i class="bi bi-diagram-3 me-1"></i> Full SHAP Deep-Dive
+    </a>
+    <a href="{{ url_for('symptom_checker') }}" class="btn btn-primary">
+      <i class="bi bi-plus-circle me-1"></i> New Diagnosis
+    </a>
+  </div>
+</div>
+
+{% if diag.safety_warning %}
+<div class="alert alert-danger border-danger d-flex align-items-start gap-3 p-4 mb-4" role="alert">
+  <i class="bi bi-exclamation-triangle-fill fs-3 text-danger"></i>
+  <div>
+    <h5 class="alert-heading fw-bold mb-1">Critical Safety Warning</h5>
+    <p class="mb-0">{{ diag.safety_warning }}</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="card-auto p-4 h-100 border-primary border-opacity-50">
+      <div class="text-uppercase text-info small fw-semibold mb-1">Predicted Vehicle Fault</div>
+      <h3 class="fw-bold mb-2">{{ diag.predicted_fault }}</h3>
+      <div class="text-muted small mb-3">
+        Model: {{ diag.shap_data.get('model_name', 'Random Forest Classifier') }}
+      </div>
+      <div class="d-flex flex-wrap gap-1">
+        {% for s in diag.symptoms %}
+          <span class="badge bg-secondary bg-opacity-50 text-light">{{ s.symptom_label }}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card-auto p-4 h-100 d-flex flex-column justify-content-center">
+      <div class="text-uppercase text-muted small fw-semibold mb-1">Confidence Score</div>
+      <div class="display-6 fw-bold text-info mb-2">{{ diag.confidence_score }}%</div>
+      <div class="progress bg-dark" style="height: 8px;">
+        <div id="confidenceBar" class="progress-bar bg-info" data-width="{{ diag.confidence_score }}"></div>
+      </div>
+      <div class="text-muted small mt-2">Educational probability estimate (not diagnostic certainty)</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <div class="card-auto p-4 h-100 d-flex flex-column justify-content-center">
+      <div class="text-uppercase text-muted small fw-semibold mb-2">Breakdown Severity</div>
+      <div class="mb-2">
+        {% if diag.severity_level == 'High' %}
+          <span class="badge bg-danger fs-5 px-3 py-2"><i class="bi bi-octagon-fill me-2"></i>High Severity</span>
+        {% elif diag.severity_level == 'Moderate' %}
+          <span class="badge bg-warning text-dark fs-5 px-3 py-2"><i class="bi bi-exclamation-circle-fill me-2"></i>Moderate Severity</span>
+        {% else %}
+          <span class="badge bg-success fs-5 px-3 py-2"><i class="bi bi-check-circle-fill me-2"></i>Low Severity</span>
+        {% endif %}
+      </div>
+      <div class="text-secondary small">
+        {% if diag.severity_level == 'High' %}
+          Stop driving when safe and arrange immediate professional inspection.
+        {% elif diag.severity_level == 'Moderate' %}
+          Professional inspection recommended soon.
+        {% else %}
+          Minor issue requiring monitoring or routine inspection.
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% include "partials_vehicle_svg.html" %}
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card-auto p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-lightbulb-fill text-warning me-2"></i>Why This Fault Was Predicted (SHAP)</h5>
+      <ul class="list-group list-group-flush mb-3">
+        {% for reason in diag.shap_data.get('natural_language_explanation', []) %}
+          <li class="list-group-item bg-transparent text-light border-secondary border-opacity-25 px-0">
+            <i class="bi bi-arrow-right-circle text-info me-2"></i>{{ reason }}
+          </li>
+        {% endfor %}
+      </ul>
+      {% if diag.shap_data.get('top_candidates') %}
+      <h6 class="fw-semibold text-muted small text-uppercase mt-3 mb-2">Top Candidate Probabilities</h6>
+      {% for cand in diag.shap_data.get('top_candidates', []) %}
+        <div class="d-flex justify-content-between small mb-1">
+          <span>{{ cand.fault }}</span>
+          <span class="fw-semibold">{{ cand.probability }}%</span>
+        </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-auto p-4 h-100">
+      <h5 class="fw-bold mb-2"><i class="bi bi-bar-chart-fill text-info me-2"></i>SHAP Feature Contribution Chart</h5>
+      <p class="text-muted small mb-2">Positive values push probability up; negative values push it down.</p>
+      <div id="shapDiagnosisChart" style="height: 310px;"></div>
+    </div>
+  </div>
+</div>
+
+{% if diag.recommendation %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card-auto p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-search text-info me-2"></i>Possible Causes</h5>
+      <ul class="mb-4 text-secondary">
+        {% for cause in diag.recommendation.possible_causes %}
+          <li class="mb-2">{{ cause }}</li>
+        {% endfor %}
+      </ul>
+      <h5 class="fw-bold mb-3"><i class="bi bi-shield-check text-success me-2"></i>Preventive Maintenance Tips</h5>
+      <ul class="mb-0 text-secondary">
+        {% for tip in diag.recommendation.preventive_tips %}
+          <li class="mb-2">{{ tip }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card-auto p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-tools text-warning me-2"></i>Safe Troubleshooting Steps</h5>
+      <ol class="mb-4 text-secondary">
+        {% for step in diag.recommendation.troubleshooting_steps %}
+          <li class="mb-2">{{ step }}</li>
+        {% endfor %}
+      </ol>
+      <div class="p-3 rounded bg-dark bg-opacity-50 border border-info border-opacity-25">
+        <div class="fw-semibold text-info mb-1">Recommended Next Steps</div>
+        <p class="mb-1 small text-light">{{ diag.recommendation.next_steps }}</p>
+        <div class="small text-muted">
+          Professional Inspection Required:
+          <strong>{{ "Yes" if diag.recommendation.professional_inspection_required else "Optional / Monitor" }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div id="ollamaCard" class="card-auto p-4 mt-4" data-ollama-url="{{ url_for('api_ollama_diagnose', diagnosis_id=diag.id) }}">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-1">
+        <i class="bi bi-stars text-info me-2"></i>Local AI Deep-Dive (Ollama)
+      </h5>
+      <p class="text-muted small mb-0">
+        Uses your vehicle specs, symptoms, notes, and SHAP drivers for a detailed plain-English breakdown.
+      </p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      {% if ollama_status and ollama_status.available %}
+        <span class="badge bg-success-subtle text-success border border-success-subtle">
+          Online ({{ ollama_status.active_model }})
+        </span>
+      {% else %}
+        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+          Ollama Offline
+        </span>
+      {% endif %}
+      <button id="ollamaAnalyzeBtn" type="button" class="btn btn-outline-info btn-sm">
+        <i class="bi bi-cpu me-1"></i>Generate Detailed AI Analysis
+      </button>
+    </div>
+  </div>
+  <div id="ollamaOutput" class="p-3 rounded bg-dark bg-opacity-50 border border-secondary border-opacity-25 small text-secondary d-none"></div>
+</div>
+
+<script id="diagShapData" type="application/json">{{ diag.shap_data.get('contributions', []) | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const confBar = document.getElementById('confidenceBar');
+  if (confBar && confBar.dataset.width) {
+    confBar.style.width = confBar.dataset.width + '%';
+  }
+
+  const contribEl = document.getElementById('diagShapData');
+  const contributions = contribEl ? JSON.parse(contribEl.textContent) : [];
+  if (contributions.length > 0) {
+    const reversed = [...contributions].reverse();
+    const labels = reversed.map(c => c.feature_label);
+    const values = reversed.map(c => c.shap_value);
+    const colors = values.map(v => v >= 0 ? '#3b82f6' : '#ef4444');
+
+    Plotly.newPlot('shapDiagnosisChart', [{
+      type: 'bar',
+      orientation: 'h',
+      x: values,
+      y: labels,
+      marker: { color: colors },
+      hovertemplate: '%{y}<br>SHAP Impact: %{x:.4f}<extra></extra>'
+    }], {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: '#cbd5e1', size: 11 },
+      margin: { l: 170, r: 20, t: 10, b: 35 },
+      xaxis: { title: 'SHAP Value (Impact on Prediction)', gridcolor: 'rgba(148,163,184,0.15)', zerolinecolor: '#94a3b8' },
+      yaxis: { automargin: true }
+    }, { responsive: true, displayModeBar: false });
+  }
+
+  const ollamaBtn = document.getElementById('ollamaAnalyzeBtn');
+  const ollamaCard = document.getElementById('ollamaCard');
+  const ollamaOut = document.getElementById('ollamaOutput');
+  if (ollamaBtn && ollamaCard && ollamaOut) {
+    ollamaBtn.addEventListener('click', async () => {
+      const url = ollamaCard.dataset.ollamaUrl;
+      ollamaBtn.disabled = true;
+      ollamaBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Analyzing...';
+      ollamaOut.classList.remove('d-none');
+      ollamaOut.innerHTML = 'Querying local Ollama model with your vehicle &amp; SHAP data...';
+
+      try {
+        const res = await fetch(url, { method: 'POST' });
+        const data = await res.json();
+        if (data.ok) {
+          const formatted = data.analysis
+            .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')
+            .replace(/\n/g, '<br>');
+          ollamaOut.innerHTML = `<div class="text-info fw-semibold mb-2">Model: ${data.model}</div>${formatted}`;
+        } else {
+          ollamaOut.innerHTML = `<span class="text-warning">${data.error}</span>`;
+        }
+      } catch (err) {
+        ollamaOut.innerHTML = '<span class="text-danger">Could not reach local Flask endpoint.</span>';
+      } finally {
+        ollamaBtn.disabled = false;
+        ollamaBtn.innerHTML = '<i class="bi bi-cpu me-1"></i>Generate Detailed AI Analysis';
+      }
+    });
+  }
+</script>
+{% endblock %}

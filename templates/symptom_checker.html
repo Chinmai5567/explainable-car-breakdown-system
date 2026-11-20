@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Symptom Checker | Explainable Car Breakdown Assistant{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">Smart Symptom Checker</h2>
+    <p class="text-muted mb-0">Select all symptoms your vehicle is exhibiting to run ML fault prediction &amp; SHAP analysis.</p>
+  </div>
+  <span id="selectedSymptomCount" class="badge bg-primary fs-6 px-3 py-2">0 selected</span>
+</div>
+
+<div id="symptomValidationAlert" class="alert alert-danger d-none" role="alert">
+  <i class="bi bi-exclamation-octagon me-2"></i>Please select at least one symptom before running the diagnostic model.
+</div>
+
+<form id="symptomCheckerForm" method="POST" action="{{ url_for('symptom_checker') }}">
+  <div class="card-auto p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-car-front text-info me-2"></i>1. Vehicle Context</h5>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Select Registered Vehicle</label>
+        <select name="vehicle_id" id="vehicleSelect" class="form-select">
+          {% for v in vehicles %}
+            <option value="{{ v.id }}">{{ v.manufacturing_year }} {{ v.manufacturer }} {{ v.model }} ({{ v.fuel_type }}, {{ "{:,}".format(v.mileage) }} km)</option>
+          {% endfor %}
+          <option value="" {% if not vehicles %}selected{% endif %}>Enter vehicle details manually for this check</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="adhocVehicleFields" class="row g-3 mt-1 {% if vehicles %}d-none{% endif %}">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Fuel Type</label>
+        <select name="adhoc_fuel_type" class="form-select">
+          {% for ft in fuel_types %}
+            <option value="{{ ft }}">{{ ft }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Transmission</label>
+        <select name="adhoc_transmission" class="form-select">
+          {% for tt in transmission_types %}
+            <option value="{{ tt }}">{{ tt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Manufacturing Year</label>
+        <input type="number" name="adhoc_year" class="form-control" min="1980" max="2027" value="2020">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Mileage (km)</label>
+        <input type="number" name="adhoc_mileage" class="form-control" min="0" max="2000000" value="45000">
+      </div>
+    </div>
+  </div>
+
+  <div class="card-auto p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-list-check text-info me-2"></i>2. Select Observed Symptoms</h5>
+    <div class="row g-3">
+      {% for s in symptoms %}
+      <div class="col-md-6 col-xl-4">
+        <input
+          type="checkbox"
+          class="btn-check symptom-checkbox"
+          name="symptoms"
+          value="{{ s.key }}"
+          id="sym_{{ s.key }}"
+          {% if s.key in selected_symptoms %}checked{% endif %}
+        >
+        <label class="symptom-tile" for="sym_{{ s.key }}">
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <span class="fw-semibold text-white">
+              <i class="bi {{ s.icon }} text-info me-2"></i>{{ s.label }}
+            </span>
+            {% if s.safety_critical %}
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size: 0.68rem;">Safety</span>
+            {% endif %}
+          </div>
+          <div class="text-muted small">{{ s.description }}</div>
+        </label>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card-auto p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-chat-left-text text-info me-2"></i>3. Additional Description (Optional)</h5>
+    <textarea
+      name="user_notes"
+      class="form-control"
+      rows="3"
+      maxlength="1000"
+      placeholder="Describe when the issue occurs (e.g., cold start in the morning, highway speeds, braking downhill)..."
+    >{{ user_notes }}</textarea>
+  </div>
+
+  <div class="d-flex justify-content-end gap-2">
+    <button type="reset" class="btn btn-outline-secondary px-4">Reset</button>
+    <button type="submit" class="btn btn-primary btn-lg px-5 fw-semibold">
+      <i class="bi bi-cpu me-2"></i>Run AI Diagnosis &amp; SHAP Analysis
+    </button>
+  </div>
+</form>
+{% endblock %}

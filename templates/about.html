@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% set show_sidebar = current_user is not none %}
+{% block title %}About Project | Explainable Car Breakdown Assistant{% endblock %}
+
+{% block content %}
+{% include "partials_about_body.html" %}
+{% endblock %}
+
+{% block public_content %}
+<div class="container py-5">
+  {% include "partials_about_body.html" %}
+</div>
+{% endblock %}

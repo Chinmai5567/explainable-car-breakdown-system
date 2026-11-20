@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}AI Diagnostic Chatbot | Explainable Car Breakdown Assistant{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">AI Diagnostic Chatbot</h2>
+    <p class="text-muted mb-0">Uses local Ollama LLM (when running) grounded in your vehicles &amp; diagnosis history, with automatic local KB fallback.</p>
+  </div>
+  <div>
+    {% if ollama_status and ollama_status.available %}
+      <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+        <i class="bi bi-circle-fill me-1" style="font-size: 0.55rem;"></i>Ollama Online ({{ ollama_status.active_model }})
+      </span>
+    {% else %}
+      <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2">
+        Ollama Offline &middot; Using Local KB
+      </span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4" id="chatbotApp" data-chat-url="{{ url_for('api_chatbot') }}">
+  <div class="col-lg-8">
+    <div class="card-auto p-4">
+      <div id="chatWindow" class="chat-window mb-3">
+        <div class="chat-bubble chat-bubble-bot">
+          <strong>AutoXAI Assistant:</strong> Hello! Ask me anything about your vehicles, recent diagnoses, or automotive symptoms.
+        </div>
+      </div>
+      <form id="chatForm" class="d-flex gap-2">
+        <input type="text" id="chatInput" class="form-control" placeholder="Ask a question (e.g., Why is my car overheating?)" required>
+        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-send-fill"></i></button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card-auto p-4">
+      <h6 class="fw-bold mb-3">Suggested Questions</h6>
+      <div class="d-grid gap-2">
+        <button class="btn btn-outline-info btn-sm text-start quick-q">Why is my car overheating?</button>
+        <button class="btn btn-outline-info btn-sm text-start quick-q">What causes battery failure?</button>
+        <button class="btn btn-outline-info btn-sm text-start quick-q">What should I do if my car won't start?</button>
+        <button class="btn btn-outline-info btn-sm text-start quick-q">Why is my fuel consumption increasing?</button>
+        <button class="btn btn-outline-info btn-sm text-start quick-q">What does a check engine light mean?</button>
+        <button class="btn btn-outline-primary btn-sm text-start quick-q">What was my last diagnosis?</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const chatApp = document.getElementById('chatbotApp');
+  const chatUrl = chatApp ? chatApp.dataset.chatUrl : '';
+  const chatWindow = document.getElementById('chatWindow');
+  const chatForm = document.getElementById('chatForm');
+  const chatInput = document.getElementById('chatInput');
+
+  function appendBubble(text, isUser, sourceLabel) {
+    const div = document.createElement('div');
+    div.className = `chat-bubble ${isUser ? 'chat-bubble-user' : 'chat-bubble-bot'}`;
+    const formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    div.innerHTML = isUser
+      ? formatted
+      : `<div class="small text-info fw-semibold mb-1">${sourceLabel || 'Assistant'}</div>${formatted}`;
+    chatWindow.appendChild(div);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  }
+
+  async function sendQuestion(question) {
+    if (!chatUrl) return;
+    appendBubble(question, true);
+    const res = await fetch(chatUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: question })
+    });
+    const data = await res.json();
+    appendBubble(data.reply, false, data.source);
+  }
+
+  chatForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = chatInput.value.trim();
+    if (!q) return;
+    chatInput.value = '';
+    await sendQuestion(q);
+  });
+
+  document.querySelectorAll('.quick-q').forEach(btn => {
+    btn.addEventListener('click', () => sendQuestion(btn.textContent.trim()));
+  });
+</script>
+{% endblock %}

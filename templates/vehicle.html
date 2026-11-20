@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}My Vehicles | Explainable Car Breakdown Assistant{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-1">Vehicle Registration &amp; Maintenance</h2>
+  <p class="text-muted mb-0">Register your cars or two-wheelers and log maintenance history for richer diagnostic context.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card-auto p-4 mb-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-car-front-fill text-info me-2"></i>Register a Vehicle</h5>
+      <form method="POST" action="{{ url_for('vehicles') }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Vehicle Type</label>
+          <select id="vehicleTypeSelect" class="form-select">
+            <option value="Car">Car (4-Wheeler)</option>
+            <option value="Two-Wheeler">Two-Wheeler</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Brand / Manufacturer</label>
+          <select id="brandSelect" class="form-select mb-2"></select>
+          <input type="text" name="manufacturer" id="manufacturerInput" class="form-control d-none" placeholder="Enter custom brand" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Model</label>
+          <select id="modelSelect" class="form-select mb-2"></select>
+          <input type="text" name="model" id="modelInput" class="form-control d-none" placeholder="Enter custom model" required>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Manufacturing Year</label>
+            <input type="number" name="manufacturing_year" class="form-control" min="1980" max="2027" value="2020" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Mileage (km)</label>
+            <input type="number" name="mileage" class="form-control" min="0" max="2000000" value="45000" required>
+          </div>
+        </div>
+        <div class="row g-2 mb-4">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Fuel Type</label>
+            <select name="fuel_type" class="form-select" required>
+              {% for ft in fuel_types %}
+                <option value="{{ ft }}">{{ ft }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Transmission</label>
+            <select name="transmission_type" class="form-select" required>
+              {% for tt in transmission_types %}
+                <option value="{{ tt }}">{{ tt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 fw-semibold">Save Vehicle</button>
+      </form>
+    </div>
+
+    {% if vehicles %}
+    <div class="card-auto p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-wrench-adjustable text-info me-2"></i>Log Maintenance Record</h5>
+      <form method="POST" action="{{ url_for('add_maintenance') }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Vehicle</label>
+          <select name="vehicle_id" class="form-select" required>
+            {% for v in vehicles %}
+              <option value="{{ v.id }}">{{ v.manufacturing_year }} {{ v.manufacturer }} {{ v.model }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Service Date</label>
+            <input type="date" name="service_date" class="form-control" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Mileage at Service</label>
+            <input type="number" name="mileage_at_service" class="form-control" min="0" value="45000" required>
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-8">
+            <label class="form-label small fw-semibold">Service Type</label>
+            <input type="text" name="service_type" class="form-control" placeholder="e.g., Oil &amp; Filter Change, Battery Replacement" required>
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Cost</label>
+            <input type="number" step="0.01" name="cost" class="form-control" min="0" value="0">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Notes (Optional)</label>
+          <input type="text" name="notes" class="form-control" placeholder="Workshop notes or parts replaced">
+        </div>
+        <button type="submit" class="btn btn-outline-info w-100 fw-semibold">Add Maintenance Record</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card-auto p-4 mb-4">
+      <h5 class="fw-bold mb-3">Registered Vehicles ({{ vehicles|length }})</h5>
+      {% if vehicles %}
+        <div class="table-responsive">
+          <table class="table table-dark-auto align-middle mb-0">
+            <thead>
+              <tr class="text-muted small">
+                <th>Vehicle</th>
+                <th>Specs</th>
+                <th>Mileage</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for v in vehicles %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ v.manufacturer }} {{ v.model }}</div>
+                  <div class="text-muted small">Year: {{ v.manufacturing_year }}</div>
+                </td>
+                <td class="small">{{ v.fuel_type }} &middot; {{ v.transmission_type }}</td>
+                <td class="small">{{ "{:,}".format(v.mileage) }} km</td>
+                <td>
+                  <form method="POST" action="{{ url_for('delete_vehicle', vehicle_id=v.id) }}" class="d-inline" onsubmit="return confirm('Remove this vehicle?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">No vehicles registered yet. Use the form on the left to add your first vehicle.</p>
+      {% endif %}
+    </div>
+
+    <div class="card-auto p-4">
+      <h5 class="fw-bold mb-3">Maintenance History</h5>
+      {% if maintenance_records %}
+        <div class="table-responsive">
+          <table class="table table-dark-auto align-middle mb-0">
+            <thead>
+              <tr class="text-muted small">
+                <th>Date</th>
+                <th>Vehicle</th>
+                <th>Service</th>
+                <th>Mileage</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for m in maintenance_records %}
+              <tr>
+                <td class="small">{{ m.service_date }}</td>
+                <td class="small">{{ m.manufacturing_year }} {{ m.manufacturer }} {{ m.model }}</td>
+                <td>
+                  <div class="fw-semibold small">{{ m.service_type }}</div>
+                  {% if m.notes %}<div class="text-muted small">{{ m.notes }}</div>{% endif %}
+                </td>
+                <td class="small">{{ "{:,}".format(m.mileage_at_service) }} km</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">No maintenance records logged yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script id="vehicleCatalogData" type="application/json">{{ vehicle_catalog | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const catalogEl = document.getElementById("vehicleCatalogData");
+  const catalog = catalogEl ? JSON.parse(catalogEl.textContent) : {};
+  const typeSel = document.getElementById("vehicleTypeSelect");
+  const brandSel = document.getElementById("brandSelect");
+  const modelSel = document.getElementById("modelSelect");
+  const mfgInput = document.getElementById("manufacturerInput");
+  const modelInput = document.getElementById("modelInput");
+
+  function populateBrands() {
+    const brands = Object.keys(catalog[typeSel.value] || {});
+    brandSel.innerHTML = brands.map(b => `<option value="${b}">${b}</option>`).join("") + `<option value="__other__">Other (Custom)</option>`;
+    populateModels();
+  }
+
+  function populateModels() {
+    const brand = brandSel.value;
+    if (brand === "__other__") {
+      mfgInput.classList.remove("d-none");
+      mfgInput.value = "";
+      modelSel.innerHTML = `<option value="__other__">Other (Custom)</option>`;
+    } else {
+      mfgInput.classList.add("d-none");
+      mfgInput.value = brand;
+      const models = (catalog[typeSel.value] && catalog[typeSel.value][brand]) || [];
+      modelSel.innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join("") + `<option value="__other__">Other (Custom)</option>`;
+    }
+    syncModelInput();
+  }
+
+  function syncModelInput() {
+    if (modelSel.value === "__other__") {
+      modelInput.classList.remove("d-none");
+      modelInput.value = "";
+    } else {
+      modelInput.classList.add("d-none");
+      modelInput.value = modelSel.value;
+    }
+  }
+
+  typeSel.addEventListener("change", populateBrands);
+  brandSel.addEventListener("change", populateModels);
+  modelSel.addEventListener("change", syncModelInput);
+  populateBrands();
+</script>
+{% endblock %}
